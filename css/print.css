@@ -1,0 +1,41 @@
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
+@media print {
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    width: 210mm;
+    height: 297mm;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .app-main,
+  .view,
+  .split-layout,
+  .sheet-preview-wrapper,
+  .a4-sheet-container {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #fff !important;
+    display: block !important;
+    width: 210mm !important;
+    height: 297mm !important;
+  }
+
+  #sheet-canvas {
+    width: 210mm !important;
+    height: 297mm !important;
+    border: none !important;
+    display: block !important;
+    page-break-after: avoid;
+  }
+}

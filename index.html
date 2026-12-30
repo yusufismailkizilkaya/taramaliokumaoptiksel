@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>EvalBee Web — Sınırsız İstemci Tarafı Optik Okuma</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/print.css" media="print" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header no-print">
+      <div class="header-left">
+        <div class="brand-logo" title="EvalBee Web">
+          <svg viewBox="0 0 32 32" width="28" height="28" fill="none">
+            <rect width="32" height="32" rx="8" fill="#365ee2"/>
+            <rect x="6" y="6" width="5" height="5" fill="#fff"/>
+            <rect x="21" y="6" width="5" height="5" fill="#fff"/>
+            <rect x="6" y="21" width="5" height="5" fill="#fff"/>
+            <circle cx="16" cy="14" r="3" fill="#fff"/>
+            <circle cx="16" cy="22" r="3" fill="#4fa98a"/>
+          </svg>
+          <div>
+            <span class="brand-title">EvalBee <span class="badge-free">SINIRSIZ</span></span>
+            <span class="brand-sub">Çevrimdışı Optik Okuma &amp; Değerlendirme</span>
+          </div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span id="storage-indicator" class="status-pill status-ok" title="IndexedDB Kalıcı Depolama">
+          ● Yerel Depolama Hazır
+        </span>
+        <button id="btn-backup-export" class="btn btn-tonal btn-sm" title="Tüm verileri JSON olarak yedekle">Yedek Al</button>
+        <label class="btn btn-tonal btn-sm" title="JSON yedeğinden geri yükle">
+          Yedek Yükle
+          <input type="file" id="input-backup-import" accept=".json" hidden />
+        </label>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="app-nav no-print" aria-label="Ana Menü">
+      <button class="nav-tab active" data-view="exams">📋 Sınavlar</button>
+      <button class="nav-tab" data-view="template">📐 Şablon &amp; Optik Form</button>
+      <button class="nav-tab" data-view="answer-key">🔑 Cevap Anahtarı</button>
+      <button class="nav-tab" data-view="scanner">📷 Optik Okuma (Kamera)</button>
+      <button class="nav-tab" data-view="students">👥 Öğrenciler</button>
+      <button class="nav-tab" data-view="reports">📊 Raporlar &amp; Analiz</button>
+    </nav>
+
+    <!-- Active Exam Banner -->
+    <div id="active-exam-banner" class="active-exam-banner no-print hidden">
+      <div class="banner-info">
+        <span class="banner-label">Seçili Sınav:</span>
+        <strong id="banner-exam-name">—</strong>
+        <span id="banner-exam-meta" class="muted"></span>
+      </div>
+      <div class="banner-actions">
+        <button class="btn btn-sm btn-primary" data-jump="scanner">📷 Okumaya Başla</button>
+        <button class="btn btn-sm btn-tonal" data-jump="reports">📊 Sonuçlar</button>
+      </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <main class="app-main">
+      <!-- VIEW 1: EXAMS -->
+      <section id="view-exams" class="view active no-print">
+        <div class="section-header">
+          <div>
+            <h1>Sınavlar</h1>
+            <p class="muted">Sınırsız sınav oluşturun, optik form şablonlarını yönetin ve değerlendirin.</p>
+          </div>
+          <div class="btn-group">
+            <button id="btn-new-exam" class="btn btn-primary">+ Yeni Sınav Oluştur</button>
+            <label class="btn btn-tonal">
+              📥 CSV’den Sınav Yükle
+              <input type="file" id="input-import-exam" accept=".csv" hidden />
+            </label>
+          </div>
+        </div>
+
+        <div class="stats-grid" id="dashboard-stats">
+          <div class="stat-card">
+            <div class="stat-value" id="stat-total-exams">0</div>
+            <div class="stat-label">Toplam Sınav</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-total-students">0</div>
+            <div class="stat-label">Kayıtlı Öğrenci</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-total-scans">0</div>
+            <div class="stat-label">Okunan Kağıt (Sınırsız)</div>
+          </div>
+        </div>
+
+        <div id="exams-list" class="cards-grid"></div>
+      </section>
+
+      <!-- VIEW 2: TEMPLATE & A4 SHEET -->
+      <section id="view-template" class="view">
+        <div class="section-header no-print">
+          <div>
+            <h1>Sınav Şablonu &amp; A4 Optik Form</h1>
+            <p class="muted">Ders, soru, şık, öğrenci no ve kitapçık ayarlarını belirleyip A4 form üretin.</p>
+          </div>
+          <div class="btn-group">
+            <button id="btn-save-template" class="btn btn-primary">💾 Şablonu Kaydet</button>
+            <button id="btn-print-sheet" class="btn btn-success">🖨️ A4 Yazdır / PDF Kaydet</button>
+            <button id="btn-download-sheet-png" class="btn btn-tonal">🖼️ PNG İndir (Test İçin)</button>
+          </div>
+        </div>
+
+        <div class="split-layout">
+          <!-- Template Config Panel -->
+          <div class="panel no-print">
+            <h2>Şablon Ayarları</h2>
+            <form id="template-form" class="form-stack">
+              <div class="form-row">
+                <label>Sınav Adı
+                  <input type="text" id="tpl-exam-name" required placeholder="Örn: 2026 TYT Deneme 1" />
+                </label>
+                <label>Sınıf / Grup
+                  <input type="text" id="tpl-class-name" placeholder="Örn: 12-A" />
+                </label>
+              </div>
+              <div class="form-row">
+                <label>Öğrenci No Hane Sayısı
+                  <select id="tpl-roll-digits">
+                    <option value="3">3 Hane</option>
+                    <option value="4" selected>4 Hane</option>
+                    <option value="5">5 Hane</option>
+                    <option value="6">6 Hane</option>
+                    <option value="8">8 Hane</option>
+                  </select>
+                </label>
+                <label>Kitapçık Türü Sayısı
+                  <select id="tpl-exam-sets">
+                    <option value="1">Tek Kitapçık (Yok)</option>
+                    <option value="2">2 Kitapçık (A, B)</option>
+                    <option value="4" selected>4 Kitapçık (A, B, C, D)</option>
+                  </select>
+                </label>
+              </div>
+              <div class="form-row">
+                <label>Yanlış Götürme Oranı (Net Hesabı)
+                  <select id="tpl-negative-ratio">
+                    <option value="0">Yanlış Doğruyu Götürmez (0)</option>
+                    <option value="0.25" selected>4 Yanlış 1 Doğru (-0.25)</option>
+                    <option value="0.3333">3 Yanlış 1 Doğru (-0.33)</option>
+                    <option value="0.5">2 Yanlış 1 Doğru (-0.50)</option>
+                  </select>
+                </label>
+                <label>QR / Form Kodu
+                  <select id="tpl-include-qr">
+                    <option value="1" selected>QR Kod Göster (Önerilen)</option>
+                    <option value="0">QR Kod Gizle</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="divider"></div>
+              <div class="row-between">
+                <h3>Dersler / Bölümler</h3>
+                <button type="button" id="btn-add-subject" class="btn btn-sm btn-tonal">+ Ders Ekle</button>
+              </div>
+              <div id="subjects-container" class="subjects-list"></div>
+            </form>
+          </div>
+
+          <!-- A4 Live Preview -->
+          <div class="sheet-preview-wrapper">
+            <div class="preview-toolbar no-print">
+              <span id="sheet-layout-summary" class="muted">A4 Optik Form Önizlemesi</span>
+            </div>
+            <div id="a4-sheet-container" class="a4-sheet-container">
+              <canvas id="sheet-canvas" width="1240" height="1754"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: ANSWER KEY -->
+      <section id="view-answer-key" class="view no-print">
+        <div class="section-header">
+          <div>
+            <h1>Cevap Anahtarı</h1>
+            <p class="muted">Her kitapçık türü (A, B, C, D) için doğru cevapları hızlıca işaretleyin.</p>
+          </div>
+          <div class="btn-group">
+            <button id="btn-save-answer-key" class="btn btn-primary">💾 Cevap Anahtarını Kaydet</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="row-between mb-12">
+            <div id="answer-set-tabs" class="pill-tabs"></div>
+            <div class="btn-group">
+              <button id="btn-autofill-key" class="btn btn-sm btn-tonal" title="Test için rastgele doldur">🎲 Rastgele Doldur</button>
+              <button id="btn-clear-key" class="btn btn-sm btn-tonal">🧹 Temizle</button>
+            </div>
+          </div>
+          <div id="answer-key-grid" class="answer-key-grid"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: CAMERA & OMR SCANNER -->
+      <section id="view-scanner" class="view no-print">
+        <div class="section-header">
+          <div>
+            <h1>Canlı Optik Okuma (OMR)</h1>
+            <p class="muted">Arka kamerayı açın, optik formun 4 köşe siyah karesini çerçeveye hizalayın.</p>
+          </div>
+          <div class="btn-group">
+            <button id="btn-start-camera" class="btn btn-primary">📷 Kamerayı Başlat</button>
+            <button id="btn-stop-camera" class="btn btn-danger hidden">⏹️ Durdur</button>
+            <button id="btn-capture-scan" class="btn btn-success" disabled>⚡ Şimdi Tara</button>
+            <label class="btn btn-tonal">
+              📁 Fotoğraftan Oku
+              <input type="file" id="input-scan-image" accept="image/*" hidden />
+            </label>
+            <label class="btn btn-primary">
+              🗂️ Toplu Oku (Resim / PDF)
+              <input type="file" id="input-scan-batch" accept="image/*,.pdf,application/pdf" multiple hidden />
+            </label>
+            <span id="batch-status" class="muted" role="status"></span>
+          </div>
+        </div>
+
+        <div class="scanner-layout">
+          <div class="camera-stage panel">
+            <div class="video-wrapper">
+              <video id="camera-video" playsinline autoplay muted></video>
+              <canvas id="camera-overlay" class="overlay-canvas"></canvas>
+              <div id="camera-status-overlay" class="camera-status-overlay">
+                <p>Kamera başlatılmadı. "Kamerayı Başlat" butonuna tıklayın veya fotoğraf yükleyin.</p>
+              </div>
+            </div>
+
+            <div class="scanner-controls">
+              <label class="toggle-label">
+                <input type="checkbox" id="chk-auto-scan" checked />
+                Otomatik Sürekli Okuma
+              </label>
+              <label class="range-label">
+                Eşik Hassasiyeti:
+                <input type="range" id="rng-darkness-threshold" min="15" max="75" value="38" />
+                <span id="lbl-threshold">38%</span>
+              </label>
+              <select id="select-camera-device" class="select-sm">
+                <option value="">Otomatik (Arka Kamera)</option>
+              </select>
+            </div>
+
+            <!-- Diagnostic Log -->
+            <div class="diag-log-box">
+              <div class="row-between">
+                <strong>Kamera &amp; Tarama Tanı Günlüğü</strong>
+                <button id="btn-clear-log" class="btn-link">Temizle</button>
+              </div>
+              <pre id="scanner-log" class="scanner-log"></pre>
+            </div>
+          </div>
+
+          <!-- Scan Result Sidebar -->
+          <div class="panel scan-result-panel">
+            <h2>Son Okunan Kağıt</h2>
+            <div id="scan-result-empty" class="empty-state">
+              Henüz kağıt okunmadı. Köşe kareler yeşil olduğunda otomatik veya manuel tarama yapılır.
+            </div>
+            <div id="scan-result-card" class="hidden">
+              <div class="result-meta-grid">
+                <div><span>Öğrenci No:</span> <strong id="res-roll">—</strong></div>
+                <div><span>Ad Soyad:</span> <strong id="res-student-name">—</strong></div>
+                <div><span>Kitapçık:</span> <strong id="res-set">—</strong></div>
+                <div><span>Puan / Net:</span> <strong id="res-score" class="score-highlight">—</strong></div>
+              </div>
+              <div class="result-counts">
+                <span class="pill-correct">Doğru: <b id="res-correct">0</b></span>
+                <span class="pill-wrong">Yanlış: <b id="res-wrong">0</b></span>
+                <span class="pill-empty">Boş: <b id="res-empty">0</b></span>
+              </div>
+              <div class="warped-preview-box">
+                <canvas id="warped-preview-canvas" width="620" height="877"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: STUDENTS -->
+      <section id="view-students" class="view no-print">
+        <div class="section-header">
+          <div>
+            <h1>Öğrenci Listesi</h1>
+            <p class="muted">Sınırsız öğrenci ekleyin veya CSV/Excel dosyasından toplu aktarın.</p>
+          </div>
+          <div class="btn-group">
+            <button id="btn-add-student" class="btn btn-primary">+ Öğrenci Ekle</button>
+            <label class="btn btn-tonal">
+              📥 CSV İçe Aktar
+              <input type="file" id="input-import-students" accept=".csv,.txt" hidden />
+            </label>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="row-between mb-12">
+            <input type="search" id="student-search" class="search-input" placeholder="Numara, ad veya sınıfa göre ara..." />
+            <span id="student-count-label" class="muted">0 öğrenci</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Öğrenci No</th>
+                  <th>Ad Soyad</th>
+                  <th>Sınıf</th>
+                  <th>E-posta / Telefon</th>
+                  <th>İşlem</th>
+                </tr>
+              </thead>
+              <tbody id="students-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 6: REPORTS & ANALYTICS -->
+      <section id="view-reports" class="view no-print">
+        <div class="section-header">
+          <div>
+            <h1>Raporlar &amp; Sınıf Analizi</h1>
+            <p class="muted">Öğrenci bazlı detaylı sonuçlar, soru başarı analizi ve CSV/Excel dışa aktarım.</p>
+          </div>
+          <div class="btn-group">
+            <button id="btn-regrade-all" class="btn btn-tonal">🔄 Tümünü Yeniden Puanla</button>
+            <button id="btn-export-csv" class="btn btn-success">📊 Excel İndir (.xlsx)</button>
+          </div>
+        </div>
+
+        <div class="stats-grid" id="report-summary-cards">
+          <div class="stat-card"><div class="stat-value" id="rep-count">0</div><div class="stat-label">Okunan Öğrenci</div></div>
+          <div class="stat-card"><div class="stat-value" id="rep-avg">0.0</div><div class="stat-label">Sınıf Ortalaması</div></div>
+          <div class="stat-card"><div class="stat-value" id="rep-max">0.0</div><div class="stat-label">En Yüksek Puan</div></div>
+          <div class="stat-card"><div class="stat-value" id="rep-min">0.0</div><div class="stat-label">En Düşük Puan</div></div>
+        </div>
+
+        <div class="panel mb-16">
+          <h2>Öğrenci Sonuçları</h2>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Sıra</th>
+                  <th>Öğrenci No</th>
+                  <th>Ad Soyad</th>
+                  <th>Kitapçık</th>
+                  <th>Doğru</th>
+                  <th>Yanlış</th>
+                  <th>Boş</th>
+                  <th>Net</th>
+                  <th>Puan</th>
+                  <th>İşlem</th>
+                </tr>
+              </thead>
+              <tbody id="reports-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Soru Bazlı Başarı Analizi</h2>
+          <div id="question-analytics-grid" class="qa-grid"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal: New Exam / Add Student / Student Detail -->
+  <div id="modal-backdrop" class="modal-backdrop hidden no-print">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title">Başlık</h3>
+        <button id="modal-close" class="btn-icon" aria-label="Kapat">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Okuma onay ekranı -->
+  <div id="review-backdrop" class="review-backdrop hidden no-print" role="dialog" aria-modal="true" aria-label="Okuma sonucu onayı">
+    <div class="review-card">
+      <div class="review-sheet"><canvas id="review-canvas"></canvas></div>
+      <div class="review-side">
+        <div id="review-batch"></div>
+        <div id="review-summary"></div>
+        <div id="review-fields" class="form-row mt-12"></div>
+        <div id="review-answers"></div>
+      </div>
+      <div class="review-actions">
+        <button id="btn-review-cancel" class="btn btn-tonal">Vazgeç / Tekrar oku</button>
+        <button id="btn-review-edit" class="btn btn-tonal">✏️ Düzelt</button>
+        <button id="btn-review-confirm" class="btn btn-success">✅ Onayla</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container no-print"></div>
+
+  <!-- Application Scripts (Modular ES5/ES6 compatible, zero external dependency required) -->
+  <script src="js/db.js"></script>
+  <script src="js/models.js"></script>
+  <script src="js/template-engine.js"></script>
+  <script src="js/sheet-renderer.js"></script>
+  <script src="js/omr-scanner.js"></script>
+  <script src="js/camera-manager.js"></script>
+  <script src="js/grader.js"></script>
+  <script src="js/exporter.js"></script>
+  <script src="js/xlsx-export.js"></script>
+  <script src="js/batch.js"></script>
+  <script src="js/roster.js"></script>
+  <script src="js/exam-import.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
